@@ -9,35 +9,98 @@ body.ytf-sidebar-active ytd-rich-grid-renderer {
   --ytd-rich-grid-posts-per-row: 4 !important;
 }
 
-/* === Push YouTube content left to make room for sidebar === */
+/* === Make room for the sidebar. --ytf-space is set from JS to the real
+       sidebar width (+10px), so the width setting / manual resizing work. === */
 body.ytf-sidebar-active ytd-page-manager,
 body.ytf-sidebar-active #page-manager {
-  margin-right: 370px !important;
+  margin-right: var(--ytf-space, 370px) !important;
+}
+
+body.ytf-sidebar-collapsed ytd-page-manager,
+body.ytf-sidebar-collapsed #page-manager {
+  margin-right: var(--ytf-space, 50px) !important;
+}
+
+body.ytf-sidebar-active.ytf-sidebar-left ytd-page-manager,
+body.ytf-sidebar-active.ytf-sidebar-left #page-manager {
+  margin-right: 0 !important;
+  margin-left: var(--ytf-space, 370px) !important;
+}
+
+body.ytf-sidebar-collapsed.ytf-sidebar-left ytd-page-manager,
+body.ytf-sidebar-collapsed.ytf-sidebar-left #page-manager {
+  margin-right: 0 !important;
+  margin-left: var(--ytf-space, 50px) !important;
+}
+
+/* The YouTube guide (left nav) would sit under a left-side sidebar */
+body.ytf-sidebar-active.ytf-sidebar-left #guide,
+body.ytf-sidebar-active.ytf-sidebar-left tp-yt-app-drawer {
+  display: none !important;
+}
+
+/* === Theme variables === */
+#ytf-sidebar {
+  --ytf-accent: #c62828;
+  --ytf-bg: #f9f9f9;
+  --ytf-border: #e0e0e0;
+  --ytf-text: #333;
+  --ytf-title: #111;
+  --ytf-title-hover: #065fd4;
+  --ytf-muted: #666;
+  --ytf-faint: #999;
+  --ytf-card: #fff;
+  --ytf-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --ytf-card-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.14);
+  --ytf-input-bg: #fff;
+  --ytf-input-border: #ddd;
+  --ytf-hover: rgba(0, 0, 0, 0.06);
+  --ytf-thumb-bg: #ddd;
+  --ytf-scroll: #ccc;
+}
+
+html[dark] #ytf-sidebar:not(.ytf-theme-light),
+#ytf-sidebar.ytf-theme-dark {
+  --ytf-bg: #1a1a1a;
+  --ytf-border: #333;
+  --ytf-text: #e0e0e0;
+  --ytf-title: #f1f1f1;
+  --ytf-title-hover: #3ea6ff;
+  --ytf-muted: #aaa;
+  --ytf-faint: #777;
+  --ytf-card: #222;
+  --ytf-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --ytf-card-shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.5);
+  --ytf-input-bg: #2a2a2a;
+  --ytf-input-border: #444;
+  --ytf-hover: rgba(255, 255, 255, 0.1);
+  --ytf-thumb-bg: #333;
+  --ytf-scroll: #444;
+  color-scheme: dark;
 }
 
 /* === Sidebar Panel === */
 #ytf-sidebar {
-  --ytf-accent: #c62828;
   position: fixed;
-  top: 56px; /* below YouTube top bar */
+  top: 56px; /* updated from JS to the masthead's real bottom edge */
   right: 0;
   width: 360px;
   height: calc(100vh - 56px);
-  background: #f9f9f9;
-  border-left: 1px solid #e0e0e0;
-  z-index: 2000;
+  box-sizing: border-box;
+  background: var(--ytf-bg);
+  border-left: 1px solid var(--ytf-border);
+  z-index: 2019; /* updated from JS to sit just below the masthead */
   display: flex;
   flex-direction: column;
   font-family: "Roboto", Arial, sans-serif;
   transition: width 0.2s ease, min-width 0.2s ease;
   overflow: hidden;
   resize: horizontal;
-  min-width: 300px;
+  min-width: 280px;
   max-width: 600px;
   direction: rtl; /* makes resize handle appear on the left edge */
 }
 
-/* Reset text direction inside */
 #ytf-sidebar > * {
   direction: ltr;
 }
@@ -48,15 +111,12 @@ body.ytf-sidebar-active #page-manager {
   resize: none;
 }
 
-body.ytf-sidebar-collapsed ytd-page-manager,
-body.ytf-sidebar-collapsed #page-manager {
-  margin-right: 50px !important;
-}
-
-/* Dark mode */
-html[dark] #ytf-sidebar {
-  background: #1a1a1a;
-  border-left-color: #333;
+#ytf-sidebar.ytf-sidebar-left {
+  right: auto;
+  left: 0;
+  border-left: none;
+  border-right: 1px solid var(--ytf-border);
+  direction: ltr;
 }
 
 /* === Sidebar Header === */
@@ -64,25 +124,23 @@ html[dark] #ytf-sidebar {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
   padding: 12px 14px;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--ytf-border);
   flex-shrink: 0;
 }
 
-html[dark] .ytf-sidebar-header {
-  border-bottom-color: #333;
+#ytf-sidebar.ytf-collapsed .ytf-sidebar-header {
+  justify-content: center;
+  padding: 10px 0;
 }
 
 .ytf-sidebar-header-text {
   font-size: 14px;
   font-weight: 600;
-  color: #333;
+  color: var(--ytf-text);
   white-space: nowrap;
   overflow: hidden;
-}
-
-html[dark] .ytf-sidebar-header-text {
-  color: #e0e0e0;
 }
 
 #ytf-sidebar.ytf-collapsed .ytf-sidebar-header-text {
@@ -94,44 +152,31 @@ html[dark] .ytf-sidebar-header-text {
   border: none;
   cursor: pointer;
   font-size: 18px;
-  color: #666;
-  padding: 2px 4px;
+  color: var(--ytf-muted);
+  padding: 4px 6px;
   border-radius: 4px;
   flex-shrink: 0;
   line-height: 1;
 }
 
 .ytf-sidebar-toggle:hover {
-  background: rgba(0, 0, 0, 0.08);
-}
-
-html[dark] .ytf-sidebar-toggle {
-  color: #aaa;
-}
-
-html[dark] .ytf-sidebar-toggle:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--ytf-hover);
 }
 
 /* === Sidebar Controls (Search + Sort) === */
 .ytf-sidebar-controls {
   padding: 8px 10px;
-  border-bottom: 1px solid #e0e0e0;
+  border-bottom: 1px solid var(--ytf-border);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-html[dark] .ytf-sidebar-controls {
-  border-bottom-color: #333;
-}
-
 #ytf-sidebar.ytf-collapsed .ytf-sidebar-controls {
   display: none;
 }
 
-/* Search */
 .ytf-sidebar-search-wrap {
   position: relative;
   display: flex;
@@ -140,27 +185,19 @@ html[dark] .ytf-sidebar-controls {
 
 .ytf-sidebar-search {
   width: 100%;
+  box-sizing: border-box;
   padding: 6px 28px 6px 10px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ytf-input-border);
   border-radius: 6px;
   font-size: 12px;
   outline: none;
-  background: #fff;
-  color: #333;
+  background: var(--ytf-input-bg);
+  color: var(--ytf-text);
 }
 
-.ytf-sidebar-search:focus {
-  border-color: var(--ytf-accent, #c62828);
-}
-
-html[dark] .ytf-sidebar-search {
-  background: #2a2a2a;
-  border-color: #444;
-  color: #e0e0e0;
-}
-
-html[dark] .ytf-sidebar-search:focus {
-  border-color: var(--ytf-accent, #c62828);
+.ytf-sidebar-search:focus,
+.ytf-sidebar-sort:focus {
+  border-color: var(--ytf-accent);
 }
 
 .ytf-sidebar-search-clear {
@@ -170,45 +207,26 @@ html[dark] .ytf-sidebar-search:focus {
   background: none;
   border: none;
   font-size: 16px;
-  color: #999;
+  color: var(--ytf-faint);
   cursor: pointer;
   padding: 0 4px;
   line-height: 1;
 }
 
 .ytf-sidebar-search-clear:hover {
-  color: #666;
+  color: var(--ytf-muted);
 }
 
-html[dark] .ytf-sidebar-search-clear {
-  color: #777;
-}
-
-html[dark] .ytf-sidebar-search-clear:hover {
-  color: #bbb;
-}
-
-/* Sort */
 .ytf-sidebar-sort {
   width: 100%;
   padding: 5px 8px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--ytf-input-border);
   border-radius: 6px;
   font-size: 12px;
-  background: #fff;
-  color: #333;
+  background: var(--ytf-input-bg);
+  color: var(--ytf-text);
   cursor: pointer;
   outline: none;
-}
-
-.ytf-sidebar-sort:focus {
-  border-color: var(--ytf-accent, #c62828);
-}
-
-html[dark] .ytf-sidebar-sort {
-  background: #2a2a2a;
-  border-color: #444;
-  color: #e0e0e0;
 }
 
 /* === Sidebar List === */
@@ -222,48 +240,88 @@ html[dark] .ytf-sidebar-sort {
   display: none;
 }
 
-/* === Sidebar Card — vertical layout with big thumbnail === */
+/* === Sidebar Card === */
 .ytf-sidebar-card {
   display: flex;
   flex-direction: column;
   border-radius: 10px;
   margin-bottom: 12px;
-  cursor: default;
   overflow: hidden;
-  transition: background 0.15s;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-html[dark] .ytf-sidebar-card {
-  background: #222;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: box-shadow 0.15s;
+  background: var(--ytf-card);
+  box-shadow: var(--ytf-card-shadow);
 }
 
 .ytf-sidebar-card:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  box-shadow: var(--ytf-card-shadow-hover);
 }
 
-html[dark] .ytf-sidebar-card:hover {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+.ytf-sidebar-thumb-link {
+  display: block;
+  position: relative;
+  text-decoration: none;
 }
 
-/* Big thumbnail — full width, 16:9 aspect ratio */
+/* Content-type label on the thumbnail (LIVE / UPCOMING / PREMIERE / MIX) */
+.ytf-sidebar-type {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  line-height: 1.2;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+
+.ytf-sidebar-type[hidden] {
+  display: none;
+}
+
+.ytf-sidebar-type.ytf-type-live {
+  background: #cc0000;
+}
+
+.ytf-sidebar-type.ytf-type-live::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  animation: ytf-live-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ytf-live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.ytf-sidebar-type.ytf-type-upcoming,
+.ytf-sidebar-type.ytf-type-premiere {
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.ytf-sidebar-type.ytf-type-playlist {
+  background: rgba(0, 0, 0, 0.8);
+}
+
 .ytf-sidebar-thumb {
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: 0;
   object-fit: cover;
   display: block;
-  background: #ddd;
+  background: var(--ytf-thumb-bg);
   cursor: pointer;
 }
 
-html[dark] .ytf-sidebar-thumb {
-  background: #333;
-}
-
-/* Info section below thumbnail */
 .ytf-sidebar-info {
   padding: 10px 12px;
   display: flex;
@@ -271,43 +329,41 @@ html[dark] .ytf-sidebar-thumb {
   gap: 3px;
 }
 
-.ytf-sidebar-title {
+#ytf-sidebar a.ytf-sidebar-title {
   font-size: 13px;
   font-weight: 500;
-  color: #111;
+  color: var(--ytf-title);
   line-height: 1.4;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   cursor: pointer;
+  text-decoration: none;
 }
 
-.ytf-sidebar-title:hover {
-  color: #065fd4;
+#ytf-sidebar a.ytf-sidebar-title:hover {
+  color: var(--ytf-title-hover);
 }
 
-html[dark] .ytf-sidebar-title {
-  color: #f1f1f1;
+#ytf-sidebar a.ytf-sidebar-title.ytf-pending {
+  color: var(--ytf-faint);
+  font-style: italic;
 }
 
-html[dark] .ytf-sidebar-title:hover {
-  color: #3ea6ff;
-}
-
-.ytf-sidebar-channel {
+#ytf-sidebar a.ytf-sidebar-channel {
   font-size: 12px;
-  color: #666;
+  color: var(--ytf-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-decoration: none;
 }
 
-html[dark] .ytf-sidebar-channel {
-  color: #aaa;
+#ytf-sidebar a.ytf-sidebar-channel[href]:hover {
+  color: var(--ytf-title);
 }
 
-/* Bottom row: count badge + restore button */
 .ytf-sidebar-bottom {
   display: flex;
   align-items: center;
@@ -317,39 +373,30 @@ html[dark] .ytf-sidebar-channel {
 
 .ytf-sidebar-count {
   font-size: 11px;
-  color: var(--ytf-accent, #c62828);
+  color: var(--ytf-accent);
   font-weight: 600;
 }
 
 .ytf-sidebar-restore {
   background: none;
-  border: 1px solid #ccc;
+  border: 1px solid var(--ytf-input-border);
   border-radius: 14px;
   padding: 5px 14px;
   cursor: pointer;
   font-size: 12px;
-  color: #666;
+  color: var(--ytf-muted);
   white-space: nowrap;
   transition: background 0.15s;
 }
 
 .ytf-sidebar-restore:hover {
-  background: rgba(0, 0, 0, 0.06);
-}
-
-html[dark] .ytf-sidebar-restore {
-  border-color: #555;
-  color: #aaa;
-}
-
-html[dark] .ytf-sidebar-restore:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--ytf-hover);
 }
 
 /* === Empty state === */
 .ytf-sidebar-empty {
   text-align: center;
-  color: #999;
+  color: var(--ytf-faint);
   padding: 32px 16px;
   font-size: 13px;
   line-height: 1.5;
@@ -361,150 +408,26 @@ html[dark] .ytf-sidebar-restore:hover {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--ytf-accent, #c62828);
+  background: var(--ytf-accent);
   color: #fff;
   font-size: 12px;
   font-weight: 600;
   align-items: center;
   justify-content: center;
   margin: 8px auto 0;
+  cursor: pointer;
 }
 
 #ytf-sidebar.ytf-collapsed .ytf-collapsed-badge {
   display: flex;
 }
 
-/* === Left sidebar position === */
-#ytf-sidebar.ytf-sidebar-left {
-  right: auto;
-  left: 0;
-  border-left: none;
-  border-right: 1px solid #e0e0e0;
-  direction: ltr;
-  resize: horizontal;
-}
-
-html[dark] #ytf-sidebar.ytf-sidebar-left {
-  border-right-color: #333;
-}
-
-body.ytf-sidebar-active.ytf-sidebar-left ytd-page-manager,
-body.ytf-sidebar-active.ytf-sidebar-left #page-manager {
-  margin-right: 0 !important;
-  margin-left: 370px !important;
-}
-
-body.ytf-sidebar-collapsed.ytf-sidebar-left ytd-page-manager,
-body.ytf-sidebar-collapsed.ytf-sidebar-left #page-manager {
-  margin-right: 0 !important;
-  margin-left: 50px !important;
-}
-
-/* Also shift the YouTube guide (left nav) when sidebar is on the left */
-body.ytf-sidebar-active.ytf-sidebar-left #guide,
-body.ytf-sidebar-active.ytf-sidebar-left tp-yt-app-drawer {
-  display: none !important;
-}
-
-/* === Theme overrides === */
-#ytf-sidebar.ytf-theme-dark {
-  background: #1a1a1a !important;
-  border-left-color: #333 !important;
-  border-right-color: #333 !important;
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-header {
-  border-bottom-color: #333;
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-header-text {
-  color: #e0e0e0;
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-toggle {
-  color: #aaa;
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-card {
-  background: #222;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-thumb {
-  background: #333;
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-title {
-  color: #f1f1f1;
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-title:hover {
-  color: #3ea6ff;
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-channel {
-  color: #aaa;
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-restore {
-  border-color: #555;
-  color: #aaa;
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-controls {
-  border-bottom-color: #333;
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-search {
-  background: #2a2a2a;
-  border-color: #444;
-  color: #e0e0e0;
-}
-
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-sort {
-  background: #2a2a2a;
-  border-color: #444;
-  color: #e0e0e0;
-}
-
-#ytf-sidebar.ytf-theme-light {
-  background: #f9f9f9 !important;
-  border-left-color: #e0e0e0 !important;
-  border-right-color: #e0e0e0 !important;
-}
-
-#ytf-sidebar.ytf-theme-light .ytf-sidebar-header {
-  border-bottom-color: #e0e0e0;
-}
-
-#ytf-sidebar.ytf-theme-light .ytf-sidebar-header-text {
-  color: #333;
-}
-
-#ytf-sidebar.ytf-theme-light .ytf-sidebar-card {
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-}
-
-#ytf-sidebar.ytf-theme-light .ytf-sidebar-title {
-  color: #111;
-}
-
-#ytf-sidebar.ytf-theme-light .ytf-sidebar-channel {
-  color: #666;
-}
-
-/* === Scrollbar styling === */
+/* === Scrollbar === */
 .ytf-sidebar-list::-webkit-scrollbar {
   width: 6px;
 }
 
 .ytf-sidebar-list::-webkit-scrollbar-thumb {
-  background: #ccc;
+  background: var(--ytf-scroll);
   border-radius: 3px;
-}
-
-html[dark] .ytf-sidebar-list::-webkit-scrollbar-thumb,
-#ytf-sidebar.ytf-theme-dark .ytf-sidebar-list::-webkit-scrollbar-thumb {
-  background: #444;
 }

@@ -1,0 +1,13 @@
+{
+  "name": "yt-feed-filter-tests",
+  "private": true,
+  "description": "Tests for the YT Feed Filter extension",
+  "scripts": {
+    "test": "node --test unit/*.test.js",
+    "test:e2e": "node --test e2e/*.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "puppeteer-core": "^26.1.0"
+  }
+}

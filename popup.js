@@ -77,7 +77,7 @@ async function load() {
 
   // Dashboard stats
   const entries = Object.entries(videoCounts);
-  const filtered = entries.filter(([, e]) => e.count >= threshold && !e.clicked);
+  const filtered = entries.filter(([, e]) => isFiltered(e, settings));
   const channels = new Set(entries.map(([, e]) => e.channelName).filter(Boolean));
 
   statTracked.textContent = entries.length;
@@ -95,11 +95,11 @@ async function load() {
         ([id, e]) => `
       <div class="video-item">
         <div class="video-info">
-          <div class="video-title" title="${escapeHtml(e.title)}">${escapeHtml(e.title || id)}</div>
+          <a class="video-title" href="https://www.youtube.com/watch?v=${escapeHtml(id)}" target="_blank" rel="noopener" title="${escapeHtml(e.title)}">${escapeHtml(e.title || "Loading title…")}</a>
           <div class="video-channel">${escapeHtml(e.channelName || "Unknown")}</div>
         </div>
         <span class="video-count">${e.count}x</span>
-        <button class="unfilter-btn" data-id="${id}">Unfilter</button>
+        <button class="unfilter-btn" data-id="${escapeHtml(id)}">Unfilter</button>
       </div>
     `
       )
@@ -118,6 +118,9 @@ async function load() {
     });
   }
 
+  // Fill in titles/channels for entries saved without them
+  backfillMissing(top.filter(([, e]) => !e.title || !e.channelName).map(([id]) => id));
+
   // Blocked channels list
   renderBlockedChannels(settings.blockedChannels || []);
 
@@ -125,7 +128,7 @@ async function load() {
   renderBlockedKeywords(settings.blockedKeywords || []);
 
   // Analytics
-  renderAnalytics(videoCounts, threshold);
+  renderAnalytics(videoCounts, settings);
 }
 
 function renderBlockedChannels(channels) {
@@ -190,9 +193,37 @@ function renderBlockedKeywords(keywords) {
 }
 
 // Feature 5: Analytics rendering
-function renderAnalytics(videoCounts, threshold) {
+// Same rules the YouTube page uses (content.js scanFeed), so the popup only
+// lists videos that are actually hidden.
+function isFiltered(e, settings) {
+  if (!e || settings.enabled === false) return false;
+  const title = (e.title || "").toLowerCase();
+  const channel = (e.channelName || "").toLowerCase();
+  const keywordBlocked = (settings.blockedKeywords || []).some(
+    (k) => k && title.includes(k.toLowerCase())
+  );
+  const channelBlocked = (settings.blockedChannels || []).some((b) => {
+    const bl = (b || "").trim().toLowerCase();
+    return bl && channel && (channel === bl || channel === bl.replace(/^@/, ""));
+  });
+  if (keywordBlocked || channelBlocked) return true;
+
+  const threshold = parseInt(settings.threshold, 10) || 3;
+  if (!(e.count >= threshold) || e.clicked) return false;
+
+  // Entries saved before the type was recorded: recognise Mixes by title.
+  const type = e.contentType || (/^mix\s*[–—-]/i.test(e.title || "") ? "playlist" : "video");
+  if (type === "upcoming" && settings.protectUpcoming !== false) return false;
+  if (type === "live" && settings.protectLive !== false) return false;
+  if (type === "premiere" && settings.protectPremiere !== false) return false;
+  if (type === "playlist" && settings.protectPlaylist !== false) return false;
+  if (e.subscribed && settings.protectSubscribed !== false) return false;
+  return true;
+}
+
+function renderAnalytics(videoCounts, settings) {
   const entries = Object.entries(videoCounts);
-  const filtered = entries.filter(([, e]) => e.count >= threshold && !e.clicked);
+  const filtered = entries.filter(([, e]) => isFiltered(e, settings));
 
   // Summary
   const now = Date.now();
@@ -280,11 +311,59 @@ function renderAnalytics(videoCounts, threshold) {
 }
 
 function escapeHtml(str) {
-  return str
+  return String(str ?? "")
     .replace(/&/g, "&amp;")
     .replace(/"/g, "&quot;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
+}
+
+// --- Metadata backfill via oEmbed (for entries saved without a title) ---
+const backfillTried = new Set();
+async function backfillMissing(ids) {
+  ids = ids.filter((id) => !backfillTried.has(id)).slice(0, 10);
+  if (ids.length === 0) return;
+  ids.forEach((id) => backfillTried.add(id));
+  const results = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const res = await fetch(
+          "https://www.youtube.com/oembed?format=json&url=" +
+            encodeURIComponent("https://www.youtube.com/watch?v=" + id)
+        );
+        if (!res.ok) return null;
+        return [id, await res.json()];
+      } catch {
+        return null;
+      }
+    })
+  );
+  const { videoCounts = {} } = await chrome.storage.local.get("videoCounts");
+  let changed = false;
+  for (const r of results) {
+    if (!r) continue;
+    const [id, data] = r;
+    const e = videoCounts[id];
+    if (!e) continue;
+    if (!e.title && data.title) { e.title = data.title; changed = true; }
+    if (!e.channelName && data.author_name) { e.channelName = data.author_name; changed = true; }
+  }
+  if (changed) {
+    await chrome.storage.local.set({ videoCounts });
+    load();
+  } else {
+    videoListEl.querySelectorAll(".video-title").forEach((el) => {
+      if (el.textContent === "Loading title…") el.textContent = "Untitled video";
+    });
+  }
+}
+
+function clampInt(input, min, max, fallback) {
+  let v = parseInt(input.value, 10);
+  if (!Number.isFinite(v)) v = fallback;
+  v = Math.min(max, Math.max(min, v));
+  input.value = v;
+  return v;
 }
 
 // --- Save settings ---
@@ -292,14 +371,14 @@ async function saveSettings() {
   const { settings: existing = {} } = await chrome.storage.local.get("settings");
   const settings = {
     ...existing,
-    threshold: parseInt(sThreshold.value, 10),
+    threshold: clampInt(sThreshold, 2, 50, 3),
     enabled: sEnabled.checked,
     sidebarPosition: sSidebarPos.value,
-    sidebarWidth: parseInt(sSidebarWidth.value, 10),
+    sidebarWidth: clampInt(sSidebarWidth, 280, 600, 360),
     autoCollapse: sAutoCollapse.checked,
     theme: sTheme.value,
     accentColor: sAccentColor.value,
-    retentionDays: parseInt(sRetention.value, 10),
+    retentionDays: clampInt(sRetention, 1, 365, 30),
     protectUpcoming: sProtectUpcoming.checked,
     protectLive: sProtectLive.checked,
     protectPremiere: sProtectPremiere.checked,
@@ -320,9 +399,13 @@ sSidebarPos.addEventListener("change", saveSettings);
 sSidebarWidth.addEventListener("change", saveSettings);
 sAutoCollapse.addEventListener("change", saveSettings);
 sTheme.addEventListener("change", saveSettings);
-sAccentColor.addEventListener("input", saveSettings);
+// Preview while dragging; save once picked (saving on every "input" event
+// re-filtered every open YouTube tab dozens of times per second).
+sAccentColor.addEventListener("input", () => {
+  document.documentElement.style.setProperty("--ytf-accent", sAccentColor.value);
+});
+sAccentColor.addEventListener("change", saveSettings);
 sRetention.addEventListener("change", saveSettings);
-sRetention.addEventListener("input", saveSettings);
 sProtectUpcoming.addEventListener("change", saveSettings);
 sProtectLive.addEventListener("change", saveSettings);
 sProtectPremiere.addEventListener("change", saveSettings);

@@ -137,11 +137,18 @@ h2 {
 }
 
 .video-title {
+  display: block;
+  color: inherit;
+  text-decoration: none;
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.video-title:hover {
+  color: var(--ytf-accent);
 }
 
 .video-channel {

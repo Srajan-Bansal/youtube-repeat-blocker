@@ -125,3 +125,16 @@ Your support keeps this project alive and ad-free. Every contribution helps!
 ## License
 
 MIT License — see [LICENSE](LICENSE) for details.
+
+## Running Tests
+
+The tests live in `test/` and use Node.js (v18+).
+
+```bash
+cd test
+npm install
+npm test            # unit tests (jsdom, no browser window)
+npm run test:e2e    # loads the real extension in headless Chrome/Edge (layout checks)
+```
+
+`test:e2e` finds Chrome or Edge automatically; set `BROWSER_PATH` to use a specific browser.
